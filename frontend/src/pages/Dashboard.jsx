@@ -20,9 +20,10 @@ import {
   Sparkles,
   GraduationCap,
   Bell,
-  Mic
+  Mic,
+  Globe,
 } from 'lucide-react'
-import { resumeApi, jobTrackerApi } from '../services/api'
+import { resumeApi, jobTrackerApi, portfolioApi } from '../services/api'
 import Button from '../components/Button'
 
 const STATUS_CONFIG = {
@@ -44,6 +45,7 @@ export default function Dashboard() {
     interviewing: 0,
     offered: 0
   })
+  const [portfolioCount, setPortfolioCount] = useState(0)
 
   useEffect(() => {
     fetchData()
@@ -51,14 +53,23 @@ export default function Dashboard() {
 
   const fetchData = async () => {
     try {
-      const [resumeRes, jobsRes] = await Promise.all([
+      const [resumeRes, jobsRes, portfolioRes] = await Promise.all([
         resumeApi.getAll().catch(() => ({ resumes: [] })),
-        jobTrackerApi.getAll().catch(() => ({ trackedJobs: [] }))
+        jobTrackerApi.getAll().catch(() => ({ trackedJobs: [] })),
+        portfolioApi.getAll().catch(() => ({ portfolios: [] }))
       ])
 
       setResumes(resumeRes.resumes || resumeRes.data?.resumes || [])
       const jobs = jobsRes.trackedJobs || []
       setTrackedJobs(jobs)
+
+      const portfolios =
+        portfolioRes.portfolios ||
+        portfolioRes.data?.portfolios ||
+        portfolioRes.data ||
+        [];
+
+      setPortfolioCount(portfolios.length);
 
       const stats = {
         total: jobs.length,
@@ -108,7 +119,9 @@ export default function Dashboard() {
           <h1 className="text-4xl md:text-5xl font-black text-foreground mb-3 tracking-tight">
             Welcome back
           </h1>
-          <p className="text-lg text-muted-foreground font-medium">Track your applications, enhance resumes, and land your dream job.</p>
+          <p className="text-lg text-muted-foreground font-medium">
+            Track your applications, enhance resumes, and land your dream job.
+          </p>
         </motion.div>
 
         {loading ? (
@@ -118,7 +131,11 @@ export default function Dashboard() {
             </div>
           </div>
         ) : (
-          <motion.div variants={containerVariants} initial="hidden" animate="visible">
+          <motion.div
+            variants={containerVariants}
+            initial="hidden"
+            animate="visible"
+          >
             {fetchError && (
               <div className="mb-8 rounded-2xl border border-destructive/20 bg-destructive/5 px-6 py-4 text-sm text-destructive flex items-center justify-between backdrop-blur-md">
                 <span className="font-semibold">{fetchError}</span>
@@ -130,50 +147,169 @@ export default function Dashboard() {
                 </button>
               </div>
             )}
-            
+
             {/* Quick Actions */}
-            <motion.div variants={itemVariants} className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 mb-10">
+            <motion.div
+              variants={itemVariants}
+              className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 mb-10"
+            >
               {[
-                { to: '/jobs', icon: Search, label: 'Find Jobs', sub: 'Opportunities', color: 'primary' },
-                { to: '/job-alerts', icon: Bell, label: 'Alerts', sub: 'Get notified', color: 'secondary' },
-                { to: '/interview-prep', icon: Mic, label: 'Interview', sub: 'AI practice', color: 'primary' },
-                { to: '/upload', icon: Sparkles, label: 'AI Enhance', sub: 'Optimize', color: 'secondary' },
-                { to: '/job-tracker', icon: Briefcase, label: 'Tracker', sub: `${jobStats.total} tracked`, color: 'emerald-500' },
-                { to: '/community', icon: Users, label: 'Community', sub: 'Connect', color: 'primary' },
-                { to: '/fellowship', icon: GraduationCap, label: 'Fellowship', sub: 'Earn & learn', color: 'primary', isNew: true },
+                {
+                  to: "/jobs",
+                  icon: Search,
+                  label: "Find Jobs",
+                  sub: "Opportunities",
+                  color: "primary",
+                },
+                {
+                  to: "/job-alerts",
+                  icon: Bell,
+                  label: "Alerts",
+                  sub: "Get notified",
+                  color: "secondary",
+                },
+                {
+                  to: "/interview-prep",
+                  icon: Mic,
+                  label: "Interview",
+                  sub: "AI practice",
+                  color: "primary",
+                },
+                {
+                  to: "/upload",
+                  icon: Sparkles,
+                  label: "AI Enhance",
+                  sub: "Optimize",
+                  color: "secondary",
+                },
+                {
+                  to: "/job-tracker",
+                  icon: Briefcase,
+                  label: "Tracker",
+                  sub: `${jobStats.total} tracked`,
+                  color: "emerald-500",
+                },
+                {
+                  to: "/community",
+                  icon: Users,
+                  label: "Community",
+                  sub: "Connect",
+                  color: "primary",
+                },
+                {
+                  to: "/fellowship",
+                  icon: GraduationCap,
+                  label: "Fellowship",
+                  sub: "Earn & learn",
+                  color: "primary",
+                  isNew: true,
+                },
               ].map((action, idx) => (
                 <Link key={idx} to={action.to} className="group">
-                  <div className={`relative p-5 rounded-2xl bg-card border border-border overflow-hidden transition-all duration-300 hover:border-${action.color} hover:shadow-xl hover:shadow-${action.color}/5 hover:-translate-y-1`}>
+                  <div
+                    className={`relative p-5 rounded-2xl bg-card border border-border overflow-hidden transition-all duration-300 hover:border-${action.color} hover:shadow-xl hover:shadow-${action.color}/5 hover:-translate-y-1`}
+                  >
                     {action.isNew && (
-                      <div className="absolute top-2 right-2 px-1.5 py-0.5 bg-primary/20 rounded text-[9px] text-primary font-black uppercase tracking-wider">NEW</div>
+                      <div className="absolute top-2 right-2 px-1.5 py-0.5 bg-primary/20 rounded text-[9px] text-primary font-black uppercase tracking-wider">
+                        NEW
+                      </div>
                     )}
-                    <div className={`w-12 h-12 bg-muted rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}>
-                      <action.icon className={`w-6 h-6 text-foreground group-hover:text-primary transition-colors`} />
+                    <div
+                      className={`w-12 h-12 bg-muted rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}
+                    >
+                      <action.icon
+                        className={`w-6 h-6 text-foreground group-hover:text-primary transition-colors`}
+                      />
                     </div>
-                    <h3 className="text-sm font-bold text-foreground mb-1">{action.label}</h3>
-                    <p className="text-muted-foreground text-xs font-medium">{action.sub}</p>
+                    <h3 className="text-sm font-bold text-foreground mb-1">
+                      {action.label}
+                    </h3>
+                    <p className="text-muted-foreground text-xs font-medium">
+                      {action.sub}
+                    </p>
                   </div>
                 </Link>
               ))}
             </motion.div>
 
             {/* Stats Row */}
-            <motion.div variants={itemVariants} className="grid grid-cols-2 md:grid-cols-5 gap-5 mb-10">
+            <motion.div
+              variants={itemVariants}
+              className="grid grid-cols-2 md:grid-cols-6 gap-5 mb-10"
+            >
               {[
-                { icon: Star, value: jobStats.saved, label: 'Saved', color: 'text-muted-foreground', bg: 'bg-muted' },
-                { icon: Send, value: jobStats.applied, label: 'Applied', color: 'text-primary', bg: 'bg-primary/10' },
-                { icon: MessageSquare, value: jobStats.interviewing, label: 'Interviewing', color: 'text-secondary', bg: 'bg-secondary/10' },
-                { icon: CheckCircle2, value: jobStats.offered, label: 'Offers', color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
-                { icon: FileText, value: resumes.length, label: 'Resumes', color: 'text-primary', bg: 'bg-primary/10' }
-              ].map((stat, idx) => (
-                <div key={idx} className="p-6 rounded-2xl bg-card border border-border text-center hover:border-primary/30 transition-all shadow-sm group">
-                  <div className={`w-12 h-12 ${stat.bg} rounded-xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform`}>
-                    <stat.icon className={`w-6 h-6 ${stat.color}`} />
+                {
+                  icon: Star,
+                  value: jobStats.saved,
+                  label: "Saved",
+                  color: "text-muted-foreground",
+                  bg: "bg-muted",
+                },
+                {
+                  icon: Send,
+                  value: jobStats.applied,
+                  label: "Applied",
+                  color: "text-primary",
+                  bg: "bg-primary/10",
+                },
+                {
+                  icon: MessageSquare,
+                  value: jobStats.interviewing,
+                  label: "Interviewing",
+                  color: "text-secondary",
+                  bg: "bg-secondary/10",
+                },
+                {
+                  icon: CheckCircle2,
+                  value: jobStats.offered,
+                  label: "Offers",
+                  color: "text-emerald-500",
+                  bg: "bg-emerald-500/10",
+                },
+                {
+                  icon: FileText,
+                  value: resumes.length,
+                  label: "Resumes",
+                  color: "text-primary",
+                  bg: "bg-primary/10",
+                },
+                {
+                  icon: Globe,
+                  value: portfolioCount,
+                  label: "Portfolios",
+                  color: "text-purple-500",
+                  bg: "bg-purple-500/10",
+                  link: "/portfolio",
+                },
+              ].map((stat, idx) => {
+                const card = (
+                  <div className="p-6 rounded-2xl bg-card border border-border text-center hover:border-primary/30 transition-all shadow-sm group">
+                    <div
+                      className={`w-12 h-12 ${stat.bg} rounded-xl flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform`}
+                    >
+                      <stat.icon className={`w-6 h-6 ${stat.color}`} />
+                    </div>
+
+                    <p className="text-3xl font-black text-foreground">
+                      {stat.value}
+                    </p>
+
+                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">
+                      {stat.label}
+                    </p>
                   </div>
-                  <p className="text-3xl font-black text-foreground">{stat.value}</p>
-                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mt-1">{stat.label}</p>
-                </div>
-              ))}
+                );
+
+                return stat.link ? (
+                  <Link key={idx} to={stat.link}>
+                    {card}
+                  </Link>
+                ) : (
+                  <div key={idx} className='block'>
+                    {card}
+                  </div>
+                );
+              })}
             </motion.div>
 
             <div className="grid lg:grid-cols-2 gap-10">
@@ -184,8 +320,12 @@ export default function Dashboard() {
                     <Clock className="w-6 h-6 text-primary" />
                     Recent Applications
                   </h2>
-                  <Link to="/job-tracker" className="group text-primary hover:text-primary/80 text-sm font-bold flex items-center gap-1 transition-all">
-                    View all <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                  <Link
+                    to="/job-tracker"
+                    className="group text-primary hover:text-primary/80 text-sm font-bold flex items-center gap-1 transition-all"
+                  >
+                    View all{" "}
+                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </Link>
                 </div>
 
@@ -194,33 +334,49 @@ export default function Dashboard() {
                     <div className="w-16 h-16 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
                       <Briefcase className="w-8 h-8 text-muted-foreground" />
                     </div>
-                    <h3 className="text-xl font-bold text-foreground mb-2">No applications yet</h3>
-                    <p className="text-muted-foreground text-sm mb-6 max-w-xs mx-auto font-medium">Start searching for jobs to track your applications</p>
+                    <h3 className="text-xl font-bold text-foreground mb-2">
+                      No applications yet
+                    </h3>
+                    <p className="text-muted-foreground text-sm mb-6 max-w-xs mx-auto font-medium">
+                      Start searching for jobs to track your applications
+                    </p>
                     <Link to="/jobs">
-                      <Button variant="primary" className="font-bold px-8">Search Jobs</Button>
+                      <Button variant="primary" className="font-bold px-8">
+                        Search Jobs
+                      </Button>
                     </Link>
                   </div>
                 ) : (
                   <div className="rounded-[2rem] bg-card border border-border overflow-hidden shadow-sm">
                     <div className="divide-y divide-border">
-                     {/** * GSSoC Optimization: Defensive structural evaluation on the active data view slice.
-                        * Prevents layout container voids if the array slice metrics index is altered.
-                        */}
+                      {/** * GSSoC Optimization: Defensive structural evaluation on the active data view slice.
+                       * Prevents layout container voids if the array slice metrics index is altered.
+                       */}
                       {(() => {
                         const displayedJobs = trackedJobs.slice(0, 5);
-                        
+
                         if (displayedJobs.length > 0) {
                           return displayedJobs.map((job, index) => {
-                            const statusConfig = STATUS_CONFIG[job.status] || STATUS_CONFIG.saved;
+                            const statusConfig =
+                              STATUS_CONFIG[job.status] || STATUS_CONFIG.saved;
                             const StatusIcon = statusConfig.icon;
                             return (
-                              <div key={job.id || index} className="p-5 hover:bg-muted/50 transition-all group">
+                              <div
+                                key={job.id || index}
+                                className="p-5 hover:bg-muted/50 transition-all group"
+                              >
                                 <div className="flex justify-between items-center">
                                   <div className="flex-1">
-                                    <h4 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">{job.title}</h4>
-                                    <p className="text-sm text-muted-foreground font-semibold">{job.company}</p>
+                                    <h4 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">
+                                      {job.title}
+                                    </h4>
+                                    <p className="text-sm text-muted-foreground font-semibold">
+                                      {job.company}
+                                    </p>
                                   </div>
-                                  <span className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2 ${statusConfig.color}`}>
+                                  <span
+                                    className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2 ${statusConfig.color}`}
+                                  >
                                     <StatusIcon className="w-3.5 h-3.5" />
                                     {statusConfig.label}
                                   </span>
@@ -232,7 +388,8 @@ export default function Dashboard() {
                           return (
                             /* Graceful fallback UI layout state when view density evaluation yields zero records */
                             <div className="p-10 text-center text-sm font-medium text-muted-foreground bg-muted/10 rounded-2xl border border-dashed border-border/60 mx-5 my-4">
-                              No active application records available in this view index.
+                              No active application records available in this
+                              view index.
                             </div>
                           );
                         }
@@ -249,8 +406,12 @@ export default function Dashboard() {
                     <FileText className="w-6 h-6 text-primary" />
                     My Resumes
                   </h2>
-                  <Link to="/upload" className="group text-primary hover:text-primary/80 text-sm font-bold flex items-center gap-1 transition-all">
-                    Upload new <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform" />
+                  <Link
+                    to="/upload"
+                    className="group text-primary hover:text-primary/80 text-sm font-bold flex items-center gap-1 transition-all"
+                  >
+                    Upload new{" "}
+                    <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform" />
                   </Link>
                 </div>
 
@@ -259,33 +420,59 @@ export default function Dashboard() {
                     <div className="w-16 h-16 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-4">
                       <FileText className="w-8 h-8 text-muted-foreground" />
                     </div>
-                    <h3 className="text-xl font-bold text-foreground mb-2">No resumes yet</h3>
-                    <p className="text-muted-foreground text-sm mb-6 max-w-xs mx-auto font-medium">Upload your resume to get AI-powered enhancements</p>
+                    <h3 className="text-xl font-bold text-foreground mb-2">
+                      No resumes yet
+                    </h3>
+                    <p className="text-muted-foreground text-sm mb-6 max-w-xs mx-auto font-medium">
+                      Upload your resume to get AI-powered enhancements
+                    </p>
                     <Link to="/upload">
-                      <Button variant="primary" className="font-bold px-8">Upload Resume</Button>
+                      <Button variant="primary" className="font-bold px-8">
+                        Upload Resume
+                      </Button>
                     </Link>
                   </div>
                 ) : (
                   <div className="rounded-[2rem] bg-card border border-border overflow-hidden shadow-sm">
                     <div className="divide-y divide-border">
-                      {resumes.slice(0, 5).map(resume => (
-                        <div key={resume.id} className="p-5 hover:bg-muted/50 transition-all group">
+                      {resumes.slice(0, 5).map((resume) => (
+                        <div
+                          key={resume.id}
+                          className="p-5 hover:bg-muted/50 transition-all group"
+                        >
                           <div className="flex justify-between items-center">
                             <div className="flex-1">
                               <div className="flex items-center gap-3">
-                                <h4 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">{resume.title}</h4>
+                                <h4 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors">
+                                  {resume.title}
+                                </h4>
                                 {resume.enhancedText && (
-                                  <span className="px-2 py-0.5 bg-primary/10 text-primary border border-primary/20 rounded text-[10px] font-black uppercase tracking-widest animate-pulse">Enhanced</span>
+                                  <span className="px-2 py-0.5 bg-primary/10 text-primary border border-primary/20 rounded text-[10px] font-black uppercase tracking-widest animate-pulse">
+                                    Enhanced
+                                  </span>
                                 )}
                               </div>
-                              <p className="text-sm text-muted-foreground font-semibold">{resume.jobRole || 'General'} • {formatDate(resume.createdAt)}</p>
+                              <p className="text-sm text-muted-foreground font-semibold">
+                                {resume.jobRole || "General"} •{" "}
+                                {formatDate(resume.createdAt)}
+                              </p>
                             </div>
                             <div className="flex gap-2">
                               <Link to={`/resume/${resume.id}`}>
-                                <Button variant="ghost" className="!py-2 !px-4 text-xs font-bold">View</Button>
+                                <Button
+                                  variant="ghost"
+                                  className="!py-2 !px-4 text-xs font-bold"
+                                >
+                                  View
+                                </Button>
                               </Link>
                               <Link to={`/enhance/${resume.id}`}>
-                                <Button variant="primary" className="!py-2 !px-4 text-xs font-bold">Enhance</Button>
+                                <Button
+                                  variant="primary"
+                                  className="!py-2 !px-4 text-xs font-bold"
+                                >
+                                  Enhance
+                                </Button>
                               </Link>
                             </div>
                           </div>
@@ -305,16 +492,42 @@ export default function Dashboard() {
               </h2>
               <div className="grid md:grid-cols-3 gap-6">
                 {[
-                  { icon: Zap, color: 'amber-500', title: 'Optimize Your Resume', text: 'Use our AI to tailor your resume for each job application' },
-                  { icon: Target, color: 'emerald-500', title: 'Track Everything', text: 'Keep notes and update statuses to stay organized in your job hunt' },
-                  { icon: TrendingUp, color: 'primary', title: 'Follow Up', text: "Don't forget to follow up on applications after a week" }
+                  {
+                    icon: Zap,
+                    color: "amber-500",
+                    title: "Optimize Your Resume",
+                    text: "Use our AI to tailor your resume for each job application",
+                  },
+                  {
+                    icon: Target,
+                    color: "emerald-500",
+                    title: "Track Everything",
+                    text: "Keep notes and update statuses to stay organized in your job hunt",
+                  },
+                  {
+                    icon: TrendingUp,
+                    color: "primary",
+                    title: "Follow Up",
+                    text: "Don't forget to follow up on applications after a week",
+                  },
                 ].map((tip, idx) => (
-                  <div key={idx} className="p-8 rounded-[2rem] bg-card border border-border hover:border-primary/30 hover:shadow-xl transition-all group">
-                    <div className={`w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform`}>
-                      <tip.icon className={`w-7 h-7 text-foreground group-hover:text-${tip.color} transition-colors`} />
+                  <div
+                    key={idx}
+                    className="p-8 rounded-[2rem] bg-card border border-border hover:border-primary/30 hover:shadow-xl transition-all group"
+                  >
+                    <div
+                      className={`w-14 h-14 bg-muted rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform`}
+                    >
+                      <tip.icon
+                        className={`w-7 h-7 text-foreground group-hover:text-${tip.color} transition-colors`}
+                      />
                     </div>
-                    <h3 className="text-xl font-black text-foreground mb-2">{tip.title}</h3>
-                    <p className="text-muted-foreground font-medium leading-relaxed">{tip.text}</p>
+                    <h3 className="text-xl font-black text-foreground mb-2">
+                      {tip.title}
+                    </h3>
+                    <p className="text-muted-foreground font-medium leading-relaxed">
+                      {tip.text}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -323,6 +536,6 @@ export default function Dashboard() {
         )}
       </div>
     </div>
-  )
+  );
 }
 
